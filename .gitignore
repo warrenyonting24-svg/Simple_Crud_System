@@ -1,0 +1,14 @@
+/node_modules
+/vendor
+
+.env
+.env.*
+!.env.example
+
+/.idea
+/.vscode
+
+/public/build
+/public/hot
+
+/storage/*.key
