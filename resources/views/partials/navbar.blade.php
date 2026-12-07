@@ -18,13 +18,24 @@
     <!-- Navbar-->
     <ul class="navbar-nav ms-auto ms-md-0 me-3 me-lg-4">
         <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" id="navbarDropdown" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="fas fa-user fa-fw"></i>
+            <a class="nav-link dropdown-toggle d-flex align-items-center" id="navbarDropdown" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                @if(auth()->check() && auth()->user()->profile_picture_url)
+                    <img src="{{ auth()->user()->profile_picture_url }}"
+                         alt="{{ auth()->user()->name }}"
+                         class="rounded-circle me-1"
+                         style="width: 28px; height: 28px; object-fit: cover;">
+                @else
+                    <i class="fas fa-user fa-fw"></i>
+                @endif
             </a>
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
                 @if(auth()->check())
                     <li><h6 class="dropdown-header">{{ auth()->user()->name }} ({{ ucfirst(auth()->user()->role) }})</h6></li>
-                    <li><a class="dropdown-item" href="{{ route('admin.accounts.index') }}"><i class="fas fa-users-cog me-2"></i>Accounts</a></li>
+                    <li><a class="dropdown-item" href="{{ route('profile') }}"><i class="fas fa-user-circle me-2"></i>Profile</a></li>
+                    @if(auth()->user()->isAdmin())
+                        <li><a class="dropdown-item" href="{{ route('admin.accounts.index') }}"><i class="fas fa-users-cog me-2"></i>User Management</a></li>
+                        <li><a class="dropdown-item" href="{{ route('admin.departments.index') }}"><i class="fas fa-building me-2"></i>Department Management</a></li>
+                    @endif
                     <li><hr class="dropdown-divider" /></li>
                 @endif
                 <li>

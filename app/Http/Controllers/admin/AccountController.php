@@ -19,7 +19,7 @@ class AccountController extends Controller
         $activeAccounts = User::where('status', 1)->count();
         $inactiveAccounts = User::where('status', 0)->count();
 
-        $query = User::query();
+        $query = User::query()->with('student');
 
         // Search by name or email
         if ($request->filled('search')) {
@@ -171,6 +171,40 @@ class AccountController extends Controller
 
         return redirect()->route('admin.accounts.index')
             ->with('success', "Account for '{$account->name}' has been deactivated successfully.");
+    }
+
+    /**
+     * Remove the specified user account from storage.
+     */
+    public function destroy(User $account)
+    {
+        // 1. Protect logged-in admin from deleting their own account
+        if ($account->id === Auth::id()) {
+            return redirect()->route('admin.accounts.index')
+                ->with('danger', 'You cannot delete your own administrator account.');
+        }
+
+        // 2. Prevent deleting the last active administrator
+        if ($account->role === 'admin' && (int) $account->status === 1) {
+            $activeAdminCount = User::where('role', 'admin')->where('status', 1)->count();
+            if ($activeAdminCount <= 1) {
+                return redirect()->route('admin.accounts.index')
+                    ->with('danger', 'Cannot delete the last active administrator.');
+            }
+        }
+
+        // 3. Inspect student relationships before deleting to prevent silent data loss
+        if ($account->student()->exists()) {
+            $studentId = $account->student->student_id;
+            return redirect()->route('admin.accounts.index')
+                ->with('danger', "Cannot delete user '{$account->name}' because an associated student record (ID: {$studentId}) exists. Please manage or remove the student profile first to prevent accidental data loss.");
+        }
+
+        $name = $account->name;
+        $account->delete();
+
+        return redirect()->route('admin.accounts.index')
+            ->with('success', "User account '{$name}' deleted successfully.");
     }
 }
 

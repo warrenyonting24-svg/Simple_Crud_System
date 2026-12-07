@@ -372,5 +372,116 @@ class AccountManagementTest extends TestCase
         $statusResp->assertSee('Bob Builder');
         $statusResp->assertDontSee('Alice Wonder');
     }
+
+    public function test_admin_cannot_delete_own_account()
+    {
+        $admin = User::create([
+            'name' => 'Admin User',
+            'email' => 'admin_del@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'admin',
+            'status' => 1,
+        ]);
+
+        $response = $this->actingAs($admin)->delete(route('admin.accounts.destroy', $admin->id));
+
+        $response->assertRedirect(route('admin.accounts.index'));
+        $response->assertSessionHas('danger', 'You cannot delete your own administrator account.');
+        $this->assertDatabaseHas('users', ['id' => $admin->id]);
+    }
+
+    public function test_admin_cannot_delete_last_active_administrator()
+    {
+        $admin1 = User::create([
+            'name' => 'Admin One',
+            'email' => 'admin1@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'admin',
+            'status' => 1,
+        ]);
+
+        $admin2 = User::create([
+            'name' => 'Admin Two',
+            'email' => 'admin2@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'admin',
+            'status' => 0, // Inactive
+        ]);
+
+        // admin1 is the only active admin; deleting admin1 should be blocked even if attempted
+        $response = $this->actingAs($admin1)->delete(route('admin.accounts.destroy', $admin1->id));
+        $response->assertRedirect(route('admin.accounts.index'));
+        $response->assertSessionHas('danger');
+
+        $this->assertDatabaseHas('users', ['id' => $admin1->id]);
+    }
+
+    public function test_admin_cannot_delete_user_with_associated_student_record()
+    {
+        $admin = User::create([
+            'name' => 'Admin User',
+            'email' => 'admin_check@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'admin',
+            'status' => 1,
+        ]);
+
+        $studentUser = User::create([
+            'name' => 'Student Person',
+            'email' => 'student_del@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'student',
+            'status' => 1,
+        ]);
+
+        $dept = \App\Models\Department::create([
+            'department_id' => 'BSIT',
+            'college' => 'Computing',
+            'description' => 'Info Tech',
+        ]);
+
+        \App\Models\Student::create([
+            'user_id' => $studentUser->id,
+            'student_id' => '2026-9999',
+            'name' => 'Student',
+            'lastname' => 'Person',
+            'department_id' => $dept->id,
+        ]);
+
+        $response = $this->actingAs($admin)->delete(route('admin.accounts.destroy', $studentUser->id));
+
+        $response->assertRedirect(route('admin.accounts.index'));
+        $response->assertSessionHas('danger');
+
+        // User and student must remain intact
+        $this->assertDatabaseHas('users', ['id' => $studentUser->id]);
+        $this->assertDatabaseHas('students', ['user_id' => $studentUser->id]);
+    }
+
+    public function test_admin_can_delete_user_without_student_record()
+    {
+        $admin = User::create([
+            'name' => 'Admin User',
+            'email' => 'admin_check2@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'admin',
+            'status' => 1,
+        ]);
+
+        $userToDelete = User::create([
+            'name' => 'User To Delete',
+            'email' => 'deleteme@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'student',
+            'status' => 0,
+        ]);
+
+        $response = $this->actingAs($admin)->delete(route('admin.accounts.destroy', $userToDelete->id));
+
+        $response->assertRedirect(route('admin.accounts.index'));
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('users', ['id' => $userToDelete->id]);
+    }
 }
 

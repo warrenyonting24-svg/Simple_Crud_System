@@ -143,7 +143,7 @@
                             <th scope="col">Email Address</th>
                             <th scope="col">Role</th>
                             <th scope="col">Status</th>
-                            <th scope="col" class="text-end" style="width: 220px;">Actions</th>
+                            <th scope="col" class="text-end" style="width: 280px;">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -172,6 +172,12 @@
                                     @endif
                                 </td>
                                 <td class="text-end">
+                                    @php
+                                        $isSelf = $account->id === auth()->id();
+                                        $isLastAdmin = $account->role === 'admin' && $activeAccounts <= 1;
+                                        $hasStudent = $account->student !== null;
+                                    @endphp
+
                                     <div class="btn-group btn-group-sm" role="group">
                                         {{-- Edit Action --}}
                                         <a href="{{ route('admin.accounts.edit', $account->id) }}"
@@ -182,11 +188,6 @@
 
                                         {{-- Activate / Deactivate Action --}}
                                         @if((int) $account->status === 1)
-                                            @php
-                                                $isSelf = $account->id === auth()->id();
-                                                $isLastAdmin = $account->role === 'admin' && $activeAccounts <= 1;
-                                            @endphp
-
                                             @if($isSelf)
                                                 <button type="button" class="btn btn-outline-secondary" disabled title="You cannot deactivate your own account">
                                                     <i class="fas fa-ban"></i> Deactivate
@@ -217,6 +218,63 @@
                                                 </button>
                                             </form>
                                         @endif
+
+                                        {{-- Delete Action --}}
+                                        @if($isSelf)
+                                            <button type="button" class="btn btn-outline-secondary" disabled title="You cannot delete your own administrator account">
+                                                <i class="fas fa-trash-alt"></i> Delete
+                                            </button>
+                                        @elseif($isLastAdmin)
+                                            <button type="button" class="btn btn-outline-secondary" disabled title="Cannot delete the last active administrator">
+                                                <i class="fas fa-trash-alt"></i> Delete
+                                            </button>
+                                        @else
+                                            <button type="button"
+                                                    class="btn btn-outline-danger"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#deleteAccountModal{{ $account->id }}"
+                                                    title="Delete Account">
+                                                <i class="fas fa-trash-alt"></i> Delete
+                                            </button>
+                                        @endif
+                                    </div>
+
+                                    {{-- Delete Account Modal --}}
+                                    <div class="modal fade" id="deleteAccountModal{{ $account->id }}" tabindex="-1" aria-labelledby="deleteAccountModalLabel{{ $account->id }}" aria-hidden="true">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content text-start">
+                                                <div class="modal-header bg-danger text-white">
+                                                    <h5 class="modal-title" id="deleteAccountModalLabel{{ $account->id }}">
+                                                        <i class="fas fa-exclamation-triangle me-1"></i> Confirm Account Deletion
+                                                    </h5>
+                                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    @if($hasStudent)
+                                                        <div class="alert alert-warning mb-0">
+                                                            <i class="fas fa-exclamation-circle me-1"></i>
+                                                            <strong>Cannot delete user account:</strong> This account has an associated student profile (Student ID: <strong>{{ $account->student->student_id }}</strong>).
+                                                            Please manage or remove the associated student profile first to prevent accidental data loss.
+                                                        </div>
+                                                    @else
+                                                        <p class="mb-2">Are you sure you want to permanently delete the account for <strong>{{ $account->name }}</strong> ({{ $account->email }})?</p>
+                                                        <p class="text-danger small mb-0"><i class="fas fa-info-circle me-1"></i> This action cannot be undone.</p>
+                                                    @endif
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                    @if(!$hasStudent && !$isSelf && !$isLastAdmin)
+                                                        <form method="POST" action="{{ route('admin.accounts.destroy', $account->id) }}" class="d-inline">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" class="btn btn-danger">
+                                                                <i class="fas fa-trash-alt me-1"></i> Permanently Delete
+                                                            </button>
+                                                        </form>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </td>
                             </tr>

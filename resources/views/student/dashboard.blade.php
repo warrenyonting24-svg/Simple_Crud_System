@@ -5,27 +5,39 @@
 
 <body class="bg-primary">
 
+    @include('partials.student-navbar')
+
     <div id="layoutAuthentication">
 
         <div id="layoutAuthentication_content">
 
             <main>
 
-                <div class="container">
+                <div class="container mb-5">
 
                     <div class="row justify-content-center">
 
-                        <div class="col-lg-5">
+                        <div class="col-lg-6">
 
-                            <div class="card shadow-lg border-0 rounded-lg mt-5">
+                            <div class="card shadow-lg border-0 rounded-lg mt-4">
 
-                                <div class="card-header">
-                                    <h3 class="text-center font-weight-light my-4">
-                                        Student Information
-                                    </h3>
+                                <div class="card-header bg-light d-flex justify-content-between align-items-center py-3">
+                                    <h4 class="m-0 font-weight-light text-primary">
+                                        <i class="fas fa-user-graduate me-2"></i>Student Information
+                                    </h4>
+                                    <a href="{{ route('profile') }}" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-user-edit me-1"></i> My Profile
+                                    </a>
                                 </div>
 
-                                <div class="card-body">
+                                <div class="card-body p-4">
+
+                                    @if(session('success'))
+                                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                            <i class="fas fa-check-circle me-1"></i> {{ session('success') }}
+                                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                        </div>
+                                    @endif
 
                                     @if($student)
                                         <form>
@@ -105,7 +117,10 @@
 
                                 </div>
 
-                                <div class="card-footer text-center py-3">
+                                <div class="card-footer text-center py-3 bg-light d-flex justify-content-between align-items-center">
+                                    <span class="small text-muted">
+                                        Logged in as: <strong>{{ auth()->user()->email }}</strong>
+                                    </span>
                                     <form method="POST" action="{{ route('logout') }}" class="d-inline">
                                         @csrf
                                         <button type="submit" class="btn btn-outline-danger btn-sm">
@@ -128,6 +143,7 @@
 
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
     <script src="{{ asset('dist/js/scripts.js') }}"></script>
 
 </body>

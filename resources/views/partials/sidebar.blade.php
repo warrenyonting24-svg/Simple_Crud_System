@@ -15,11 +15,11 @@
 
             <div class="sb-sidenav-menu-heading">Management</div>
 
-            {{-- Account Management: dynamic active --}}
+            {{-- User Management: dynamic active --}}
             <a class="nav-link {{ request()->routeIs('admin.accounts.*') ? 'active' : '' }}"
                href="{{ route('admin.accounts.index') }}">
                 <div class="sb-nav-link-icon"><i class="fas fa-users-cog"></i></div>
-                Account Management
+                User Management
             </a>
 
             {{-- Department Management: dynamic active --}}
@@ -27,6 +27,15 @@
                href="{{ route('admin.departments.index') }}">
                 <div class="sb-nav-link-icon"><i class="fas fa-building"></i></div>
                 Department Management
+            </a>
+
+            <div class="sb-sidenav-menu-heading">Settings</div>
+
+            {{-- Profile: dynamic active --}}
+            <a class="nav-link {{ request()->routeIs('profile*') ? 'active' : '' }}"
+               href="{{ route('profile') }}">
+                <div class="sb-nav-link-icon"><i class="fas fa-user-circle"></i></div>
+                Profile
             </a>
 
             <div class="sb-sidenav-menu-heading">Interface</div>
